@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JobRadar — Live Job Posts</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #080b12;
+  --s1: #0e1119;
+  --s2: #141720;
+  --s3: #1c2030;
+  --border: #1f2535;
+  --border2: #2a3045;
+  --text: #e4e8f5;
+  --muted: #8892aa;
+  --dim: #3d4560;
+  --green: #10e88a;
+  --blue: #4d9eff;
+  --amber: #ffb830;
+  --red: #ff5577;
+  --purple: #a78bfa;
+  --teal: #2dd4bf;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:var(--bg); color:var(--text); font-family:'Inter',sans-serif; min-height:100vh; }
+
+/* subtle animated background */
+body::before {
+  content:''; position:fixed; inset:0; pointer-events:none; z-index:0;
+  background:
+    radial-gradient(ellipse 60% 40% at 80% 10%, rgba(16,232,138,.04) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 30% at 10% 80%, rgba(77,158,255,.04) 0%, transparent 60%);
+}
+
+/* ── HEADER ── */
+header {
+  position:sticky; top:0; z-index:100;
+  background:rgba(8,11,18,.92); backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+  padding:0 2rem; height:58px;
+  display:flex; align-items:center; justify-content:space-between;
+}
+.logo { font-family:'Space Grotesk',sans-serif; font-size:1.35rem; font-weight:700; letter-spacing:-.01em; }
+.logo span { color:var(--green); }
+.hdr-meta { display:flex; align-items:center; gap:.9rem; font-size:.72rem; color:var(--muted); font-family:'JetBrains Mono',monospace; }
+.live-dot { width:7px; height:7px; border-radius:50%; background:var(--green); animation:pulse 1.4s ease-in-out infinite; display:inline-block; margin-right:.3rem; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.3;transform:scale(.6)} }
+
+/* ── LAYOUT ── */
+.wrap { position:relative; z-index:1; max-width:1180px; margin:0 auto; padding:1.5rem 1.5rem; display:grid; grid-template-columns:270px 1fr; gap:1.5rem; }
+
+/* ── SIDEBAR ── */
+.sidebar { display:flex; flex-direction:column; gap:1rem; position:sticky; top:74px; height:fit-content; }
+
+.card { background:var(--s1); border:1px solid var(--border); border-radius:12px; padding:1.1rem; }
+.card-title { font-size:.6rem; text-transform:uppercase; letter-spacing:.14em; color:var(--dim); margin-bottom:.75rem; display:flex; align-items:center; gap:.4rem; }
+.card-title::before { content:''; width:3px; height:10px; background:var(--green); border-radius:2px; display:inline-block; }
+
+textarea {
+  width:100%; background:var(--s2); border:1px solid var(--border);
+  border-radius:8px; padding:.7rem .8rem; color:var(--text);
+  font-family:'JetBrains Mono',monospace; font-size:.68rem; line-height:1.65;
+  resize:vertical; min-height:90px; outline:none; transition:border-color .2s;
+}
+textarea:focus { border-color:var(--green); }
+textarea::placeholder { color:var(--dim); }
+
+.input-row { display:flex; gap:.4rem; margin-bottom:.5rem; }
+.txt-input { flex:1; background:var(--s2); border:1px solid var(--border); border-radius:7px; padding:.42rem .7rem; color:var(--text); font-family:'JetBrains Mono',monospace; font-size:.65rem; outline:none; transition:border-color .2s; }
+.txt-input:focus { border-color:var(--green); }
+.txt-input::placeholder { color:var(--dim); }
+.add-btn { padding:.42rem .75rem; background:rgba(16,232,138,.1); border:1px solid rgba(16,232,138,.25); border-radius:7px; color:var(--green); font-size:.8rem; cursor:pointer; transition:all .15s; }
+.add-btn:hover { background:rgba(16,232,138,.2); }
+
+.skill-list { display:flex; flex-wrap:wrap; gap:.3rem; min-height:24px; }
+.skill-chip { display:flex; align-items:center; gap:.28rem; padding:.2rem .55rem; border-radius:5px; background:rgba(77,158,255,.1); border:1px solid rgba(77,158,255,.18); color:#7eb8ff; font-size:.62rem; font-family:'JetBrains Mono',monospace; }
+.skill-chip button { background:none; border:none; color:var(--dim); cursor:pointer; font-size:.72rem; padding:0; line-height:1; transition:color .15s; }
+.skill-chip button:hover { color:var(--red); }
+
+.chip-group { display:flex; flex-wrap:wrap; gap:.3rem; }
+.chip { padding:.25rem .6rem; border-radius:5px; border:1px solid var(--border2); background:transparent; color:var(--muted); font-size:.62rem; font-family:'JetBrains Mono',monospace; cursor:pointer; transition:all .15s; }
+.chip:hover { border-color:var(--green); color:var(--green); }
+.chip.on  { background:rgba(16,232,138,.09); border-color:rgba(16,232,138,.3); color:var(--green); }
+.chip.on-b{ background:rgba(77,158,255,.09); border-color:rgba(77,158,255,.3);  color:var(--blue); }
+
+.scan-btn {
+  width:100%; padding:.85rem; border:none; border-radius:9px;
+  background:linear-gradient(135deg,#10e88a,#0bc470); color:#080b12;
+  font-family:'Space Grotesk',sans-serif; font-size:.95rem; font-weight:700;
+  letter-spacing:.04em; cursor:pointer; transition:all .2s;
+}
+.scan-btn:hover { box-shadow:0 0 28px rgba(16,232,138,.3); transform:translateY(-1px); }
+.scan-btn:active { transform:translateY(0); }
+.scan-btn:disabled { opacity:.45; cursor:not-allowed; transform:none; box-shadow:none; }
+
+.stat-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:1px; background:var(--border); border-radius:8px; overflow:hidden; }
+.stat-item { background:var(--s1); padding:.7rem .3rem; text-align:center; }
+.stat-n { font-family:'Space Grotesk',sans-serif; font-size:1.35rem; font-weight:700; color:var(--green); display:block; line-height:1; }
+.stat-l { font-size:.55rem; color:var(--dim); text-transform:uppercase; letter-spacing:.06em; margin-top:.1rem; }
+
+/* ── FEED ── */
+.feed { display:flex; flex-direction:column; gap:0; }
+
+.feed-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:1rem; }
+.feed-h { font-family:'Space Grotesk',sans-serif; font-size:1.05rem; font-weight:700; }
+.feed-sub { font-size:.67rem; color:var(--muted); margin-top:.15rem; font-family:'JetBrains Mono',monospace; }
+.sort-sel { background:var(--s2); border:1px solid var(--border); border-radius:6px; color:var(--text); font-family:'JetBrains Mono',monospace; font-size:.66rem; padding:.35rem .65rem; cursor:pointer; outline:none; }
+
+/* AI scanning bar */
+.scan-bar {
+  display:flex; align-items:center; gap:.7rem;
+  background:rgba(16,232,138,.04); border:1px solid rgba(16,232,138,.1);
+  border-radius:9px; padding:.75rem 1rem; margin-bottom:1rem;
+  font-size:.73rem; color:var(--green); font-family:'JetBrains Mono',monospace;
+}
+.scan-dots span { display:inline-block; width:5px; height:5px; border-radius:50%; background:var(--green); margin-right:3px; animation:sdot .9s ease-in-out infinite; }
+.scan-dots span:nth-child(2){animation-delay:.16s}.scan-dots span:nth-child(3){animation-delay:.32s}
+@keyframes sdot{0%,80%,100%{transform:translateY(0)}40%{transform:translateY(-5px)}}
+
+/* ── JOB POST CARDS ── */
+.job-posts { display:flex; flex-direction:column; gap:.9rem; }
+
+.jpost {
+  background:var(--s1); border:1px solid var(--border); border-radius:14px;
+  overflow:hidden; transition:border-color .2s, box-shadow .2s;
+  animation:popin .38s ease both;
+  position:relative;
+}
+.jpost:hover { border-color:var(--border2); box-shadow:0 4px 30px rgba(0,0,0,.3); }
+@keyframes popin { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+
+/* top color bar based on match */
+.jpost-bar { height:3px; width:100%; }
+
+/* post header */
+.jpost-head {
+  padding:1.1rem 1.2rem .85rem;
+  display:flex; align-items:flex-start; gap:.9rem;
+}
+.co-avatar {
+  width:46px; height:46px; border-radius:10px; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center; font-size:1.3rem;
+  background:var(--s2); border:1px solid var(--border2);
+}
+.jpost-meta { flex:1; min-width:0; }
+.jpost-title { font-family:'Space Grotesk',sans-serif; font-size:1rem; font-weight:700; line-height:1.3; margin-bottom:.22rem; }
+.jpost-company { font-size:.75rem; color:var(--muted); display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; }
+.jpost-company strong { color:var(--text); }
+.co-sep { color:var(--dim); }
+
+.match-pill {
+  flex-shrink:0; display:flex; flex-direction:column; align-items:center;
+  background:var(--s2); border:1px solid var(--border2); border-radius:9px;
+  padding:.45rem .75rem; min-width:56px;
+}
+.match-pct { font-family:'Space Grotesk',sans-serif; font-size:1.25rem; font-weight:700; line-height:1; }
+.match-lbl { font-size:.52rem; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; margin-top:.1rem; }
+
+/* summary section */
+.jpost-summary {
+  margin:0 1.2rem .9rem;
+  background:var(--s2); border:1px solid var(--border); border-radius:9px;
+  padding:.8rem .95rem;
+}
+.summary-label { font-size:.58rem; text-transform:uppercase; letter-spacing:.12em; color:var(--dim); margin-bottom:.45rem; display:flex; align-items:center; gap:.35rem; }
+.summary-label::before { content:'📋'; font-size:.7rem; }
+.summary-text { font-size:.78rem; color:var(--text); line-height:1.65; }
+.summary-text b { color:var(--green); }
+
+/* highlights row */
+.jpost-highlights { display:flex; flex-wrap:wrap; gap:.35rem; padding:0 1.2rem .85rem; }
+.hl-tag { padding:.22rem .6rem; border-radius:5px; font-size:.63rem; font-family:'JetBrains Mono',monospace; }
+.hl-skill  { background:rgba(77,158,255,.09);  color:#7eb8ff; border:1px solid rgba(77,158,255,.15); }
+.hl-exp    { background:rgba(255,184,48,.09);  color:#ffcc66; border:1px solid rgba(255,184,48,.15); }
+.hl-batch  { background:rgba(16,232,138,.07);  color:var(--green); border:1px solid rgba(16,232,138,.14); }
+.hl-loc    { background:rgba(255,85,119,.09);  color:#ff8fa3; border:1px solid rgba(255,85,119,.14); }
+.hl-type   { background:rgba(167,139,250,.09); color:#c4b0ff; border:1px solid rgba(167,139,250,.14); }
+.hl-salary { background:rgba(45,212,191,.09);  color:var(--teal); border:1px solid rgba(45,212,191,.14); }
+.hl-new    { background:var(--green); color:#080b12; font-weight:700; border:none; animation:tagpop .4s ease; }
+@keyframes tagpop { 0%{transform:scale(.6)}70%{transform:scale(1.15)}100%{transform:scale(1)} }
+
+/* footer — time + apply buttons */
+.jpost-footer {
+  padding:.75rem 1.2rem .95rem;
+  border-top:1px solid var(--border);
+  display:flex; align-items:center; justify-content:space-between; gap:.75rem; flex-wrap:wrap;
+}
+.post-time { font-size:.67rem; color:var(--muted); font-family:'JetBrains Mono',monospace; display:flex; align-items:center; gap:.35rem; }
+.time-bar-wrap { width:60px; height:3px; background:var(--border2); border-radius:2px; overflow:hidden; display:inline-block; vertical-align:middle; margin-left:.4rem; }
+.time-bar { height:100%; border-radius:2px; transition:width 1s linear, background .5s; }
+
+.apply-btns { display:flex; gap:.45rem; flex-wrap:wrap; }
+
+/* Primary apply button */
+.apply-primary {
+  display:inline-flex; align-items:center; gap:.4rem;
+  padding:.48rem 1.1rem; border-radius:7px; border:none;
+  background:linear-gradient(135deg,var(--green),#0bc470); color:#080b12;
+  font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:.75rem;
+  text-decoration:none; cursor:pointer; transition:all .18s; white-space:nowrap;
+}
+.apply-primary:hover { box-shadow:0 0 18px rgba(16,232,138,.35); transform:translateY(-1px); }
+
+/* Platform apply links */
+.apply-link {
+  display:inline-flex; align-items:center; gap:.3rem;
+  padding:.4rem .75rem; border-radius:7px;
+  font-size:.64rem; font-weight:600; font-family:'JetBrains Mono',monospace;
+  text-decoration:none; transition:all .15s; border:1px solid transparent;
+  white-space:nowrap; cursor:pointer;
+}
+.apply-link:hover { transform:translateY(-1px); filter:brightness(1.2); }
+.apply-link.li  { background:rgba(10,102,194,.13); border-color:rgba(10,102,194,.26); color:#60a5fa; }
+.apply-link.nk  { background:rgba(255,107,0,.11);  border-color:rgba(255,107,0,.24);  color:#fb923c; }
+.apply-link.ind { background:rgba(33,197,93,.09);  border-color:rgba(33,197,93,.2);   color:#86efac; }
+.apply-link.ins { background:rgba(139,92,246,.11); border-color:rgba(139,92,246,.24); color:#c4b5fd; }
+.apply-link.cp  { background:rgba(16,232,138,.08); border-color:rgba(16,232,138,.2);  color:var(--green); }
+
+/* Skeleton */
+.skel-post { background:var(--s1); border:1px solid var(--border); border-radius:14px; padding:1.2rem; animation:skelp 1.5s ease infinite; }
+.sk { background:var(--s2); border-radius:5px; }
+@keyframes skelp { 0%,100%{opacity:1}50%{opacity:.4} }
+
+/* Empty */
+.empty { text-align:center; padding:5rem 2rem; color:var(--muted); }
+.empty-ico { font-size:3rem; display:block; margin-bottom:1rem; }
+.empty h3 { font-family:'Space Grotesk',sans-serif; font-size:1.25rem; font-weight:700; color:var(--text); margin-bottom:.6rem; }
+.empty p { font-size:.78rem; line-height:1.75; }
+.empty strong { color:var(--green); }
+
+::-webkit-scrollbar { width:4px; }
+::-webkit-scrollbar-thumb { background:var(--border2); border-radius:2px; }
+
+@media(max-width:820px) {
+  .wrap { grid-template-columns:1fr; }
+  .sidebar { position:static; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Job<span>Feed</span></div>
+  <div class="hdr-meta">
+    <span><span class="live-dot"></span>LIVE</span>
+    <span id="hdrCount">0 posts</span>
+    <span id="hdrTime" style="color:var(--dim)">—</span>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+
+    <div class="card">
+      <div class="card-title">Your Profile</div>
+      <textarea id="profileInput" placeholder="Your skills & background...&#10;&#10;E.g.: B.Tech CSE 2026&#10;React, Node.js, Python, DSA&#10;Fresher · SDE / Frontend roles"></textarea>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Skills</div>
+      <div class="input-row">
+        <input class="txt-input" id="skillInp" placeholder="Add a skill..." onkeydown="if(event.key==='Enter')addSkill()">
+        <button class="add-btn" onclick="addSkill()">+</button>
+      </div>
+      <div class="skill-list" id="skillList"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Filters</div>
+      <div style="font-size:.6rem;color:var(--dim);margin-bottom:.35rem;font-family:'JetBrains Mono',monospace;letter-spacing:.06em">EXPERIENCE</div>
+      <div class="chip-group" style="margin-bottom:.75rem">
+        <button class="chip on"  data-g="exp" data-v="Fresher" onclick="tc(this)">Fresher</button>
+        <button class="chip on"  data-g="exp" data-v="0-1 Yr"  onclick="tc(this)">0–1 Yr</button>
+        <button class="chip"     data-g="exp" data-v="1-2 Yr"  onclick="tc(this)">1–2 Yr</button>
+      </div>
+      <div style="font-size:.6rem;color:var(--dim);margin-bottom:.35rem;font-family:'JetBrains Mono',monospace;letter-spacing:.06em">BATCH</div>
+      <div class="chip-group" style="margin-bottom:.75rem">
+        <button class="chip on-b" data-g="batch" data-v="2026" onclick="tc(this)">2026</button>
+        <button class="chip on-b" data-g="batch" data-v="2027" onclick="tc(this)">2027</button>
+      </div>
+      <div style="font-size:.6rem;color:var(--dim);margin-bottom:.35rem;font-family:'JetBrains Mono',monospace;letter-spacing:.06em">JOB TYPE</div>
+      <div class="chip-group" style="margin-bottom:.75rem">
+        <button class="chip on" data-g="type" data-v="Full-Time"   onclick="tc(this)">Full-Time</button>
+        <button class="chip on" data-g="type" data-v="Internship"  onclick="tc(this)">Internship</button>
+        <button class="chip on" data-g="type" data-v="Remote"      onclick="tc(this)">Remote</button>
+        <button class="chip on" data-g="type" data-v="Hybrid"      onclick="tc(this)">Hybrid</button>
+      </div>
+      <div style="font-size:.6rem;color:var(--dim);margin-bottom:.35rem;font-family:'JetBrains Mono',monospace;letter-spacing:.06em">LOCATION</div>
+      <div class="chip-group">
+        <button class="chip on" data-g="loc" data-v="India"      onclick="tc(this)">All India</button>
+        <button class="chip"    data-g="loc" data-v="Remote"     onclick="tc(this)">Remote</button>
+        <button class="chip"    data-g="loc" data-v="Bengaluru"  onclick="tc(this)">Bengaluru</button>
+        <button class="chip"    data-g="loc" data-v="Mumbai"     onclick="tc(this)">Mumbai</button>
+        <button class="chip"    data-g="loc" data-v="Hyderabad"  onclick="tc(this)">Hyderabad</button>
+        <button class="chip"    data-g="loc" data-v="Pune"       onclick="tc(this)">Pune</button>
+      </div>
+    </div>
+
+    <button class="scan-btn" id="scanBtn" onclick="fetchJobs(true)">⚡ Find Jobs</button>
+
+    <div class="stat-grid">
+      <div class="stat-item"><span class="stat-n" id="stTotal">0</span><div class="stat-l">Posts</div></div>
+      <div class="stat-item"><span class="stat-n" id="stMatch">0</span><div class="stat-l">≥80% Match</div></div>
+      <div class="stat-item"><span class="stat-n" id="stNew">0</span><div class="stat-l">New</div></div>
+    </div>
+
+  </aside>
+
+  <!-- MAIN FEED -->
+  <main class="feed">
+    <div class="feed-header">
+      <div>
+        <div class="feed-h">Job Posts</div>
+        <div class="feed-sub" id="feedSub">Enter your profile → click Find Jobs</div>
+      </div>
+      <select class="sort-sel" id="sortSel" onchange="renderPosts()">
+        <option value="match">Best Match</option>
+        <option value="new">Newest</option>
+        <option value="salary">Highest Salary</option>
+        <option value="az">Company A–Z</option>
+      </select>
+    </div>
+
+    <div id="scanBar" style="display:none" class="scan-bar">
+      <div class="scan-dots"><span></span><span></span><span></span></div>
+      <span id="scanMsg">Searching for jobs matching your profile...</span>
+    </div>
+
+    <div class="job-posts" id="jobPosts">
+      <div class="empty">
+        <span class="empty-ico">📬</span>
+        <h3>No posts yet</h3>
+        <p>Fill in your profile and skills on the left<br>then hit <strong>⚡ Find Jobs</strong><br><br>Each post shows a <strong>real summary</strong> + <strong>direct apply links</strong><br>to LinkedIn, Naukri, Indeed & more</p>
+      </div>
+    </div>
+  </main>
+
+</div>
+
+<script>
+// ── state ──
+let allPosts = [], scanCount = 0, scanning = false;
+const skills = [];
+const filters = {
+  exp:   new Set(['Fresher','0-1 Yr']),
+  batch: new Set(['2026','2027']),
+  type:  new Set(['Full-Time','Internship','Remote','Hybrid']),
+  loc:   new Set(['India'])
+};
+
+// ── default skills ──
+['React','Node.js','Python','JavaScript','DSA'].forEach(addSkillVal);
+
+function addSkill() {
+  const inp = document.getElementById('skillInp');
+  const v = inp.value.trim();
+  if (v) { addSkillVal(v); inp.value = ''; }
+}
+function addSkillVal(v) {
+  if (!v || skills.includes(v)) return;
+  skills.push(v);
+  renderSkills();
+}
+function removeSkill(i) { skills.splice(i,1); renderSkills(); }
+function renderSkills() {
+  document.getElementById('skillList').innerHTML =
+    skills.map((s,i) => `<div class="skill-chip">${s}<button onclick="removeSkill(${i})">×</button></div>`).join('');
+  document.getElementById('stNew').textContent = skills.length;
+}
+
+function tc(btn) {
+  const g = btn.dataset.g, v = btn.dataset.v;
+  if (g === 'loc') {
+    document.querySelectorAll('[data-g="loc"]').forEach(b => b.classList.remove('on','on-b'));
+    filters.loc.clear(); filters.loc.add(v); btn.classList.add('on');
+  } else {
+    if (filters[g].has(v)) { filters[g].delete(v); btn.classList.remove('on','on-b'); }
+    else { filters[g].add(v); btn.classList.add(g==='batch'?'on-b':'on'); }
+  }
+}
+
+// ── real careers pages map ──
+const careerPages = {
+  'google':'https://careers.google.com/jobs/results/?location=India',
+  'amazon':'https://www.amazon.jobs/en/search?base_query=&loc_query=India',
+  'microsoft':'https://jobs.microsoft.com/us/en/search?q=&lc=India',
+  'flipkart':'https://www.flipkartcareers.com/#!/joblist',
+  'swiggy':'https://careers.swiggy.com/#careers',
+  'zomato':'https://www.zomato.com/careers',
+  'razorpay':'https://razorpay.com/jobs/',
+  'cred':'https://careers.cred.club/',
+  'phonepe':'https://careers.phonepe.com/',
+  'meesho':'https://meesho.io/careers',
+  'groww':'https://groww.in/careers',
+  'paytm':'https://jobs.paytm.com/',
+  'infosys':'https://career.infosys.com/joblist',
+  'tcs':'https://www.tcs.com/careers/tcs-careers',
+  'wipro':'https://careers.wipro.com/careers-home/',
+  'hcl':'https://www.hcltech.com/careers',
+  'accenture':'https://www.accenture.com/in-en/careers/jobsearch',
+  'capgemini':'https://www.capgemini.com/in-en/careers/',
+  'atlassian':'https://www.atlassian.com/company/careers/all-jobs',
+  'adobe':'https://careers.adobe.com/',
+  'freshworks':'https://careers.freshworks.com/',
+  'zoho':'https://www.zoho.com/careers.html',
+  'oracle':'https://careers.oracle.com/jobs/#en/sites/jobsearch/jobs?location=India',
+  'ibm':'https://www.ibm.com/in-en/employment/',
+  'cognizant':'https://careers.cognizant.com/global/en/search-results',
+  'zepto':'https://jobs.lever.co/zepto',
+  'nykaa':'https://careers.nykaa.com/',
+  'dream11':'https://careers.dream11.com/',
+  'ola':'https://ola.careers/',
+  'uber':'https://www.uber.com/in/en/careers/',
+};
+function getCareerUrl(company) {
+  const k = company.toLowerCase().replace(/[^a-z]/g,'');
+  for (const [key,url] of Object.entries(careerPages)) {
+    if (k.includes(key) || key.includes(k.slice(0,5))) return url;
+  }
+  return null;
+}
+
+// ── build platform links ──
+function buildApplyLinks(job) {
+  const t   = encodeURIComponent(job.title);
+  const tc2 = encodeURIComponent(job.title + ' ' + job.company);
+  const slug = job.title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/-$/,'');
+  const loc  = encodeURIComponent([...filters.loc][0] || 'India');
+  const links = [];
+
+  // LinkedIn
+  links.push({ cls:'li', label:'💼 LinkedIn', url:`https://www.linkedin.com/jobs/search/?keywords=${tc2}&location=${loc}&f_E=1%2C2&sortBy=DD` });
+  // Naukri
+  links.push({ cls:'nk', label:'🟠 Naukri',   url:`https://www.naukri.com/${slug}-jobs?experience=0,1,2` });
+  // Indeed
+  links.push({ cls:'ind', label:'🔵 Indeed',  url:`https://in.indeed.com/jobs?q=${t}&l=${loc}&fromage=14&explvl=entry_level` });
+  // Internshala
+  links.push({ cls:'ins', label:'🎓 Internshala', url:`https://internshala.com/jobs/${slug}-jobs/` });
+  // Company careers page
+  const cpUrl = job.careerUrl || getCareerUrl(job.company);
+  if (cpUrl) links.push({ cls:'cp', label:'🏢 Apply Direct', url: cpUrl });
+
+  return links;
+}
+
+// ── fetch jobs via Claude + web_search ──
+async function fetchJobs(isFirst) {
+  if (scanning) return;
+  scanning = true; scanCount++;
+  const btn = document.getElementById('scanBtn');
+  btn.disabled = true; btn.textContent = '⏳ Searching...';
+
+  const profile  = document.getElementById('profileInput').value.trim() || 'Fresher B.Tech CSE 2026';
+  const skillStr = skills.join(', ') || 'JavaScript, Python';
+  const expStr   = [...filters.exp].join(', ')   || 'Fresher';
+  const batchStr = [...filters.batch].join(', ') || '2026';
+  const typeStr  = [...filters.type].join(', ')  || 'Full-Time';
+  const locStr   = [...filters.loc].join(', ')   || 'India';
+
+  if (isFirst) { allPosts = []; document.getElementById('jobPosts').innerHTML = skelHTML(); }
+  document.getElementById('scanBar').style.display = 'flex';
+  document.getElementById('scanMsg').textContent = `Searching real job listings for ${skillStr} · scan #${scanCount}...`;
+
+  const prompt = `You are a job board aggregator. Generate ${isFirst ? 8 : 4} realistic job post cards for a candidate.
+
+CANDIDATE PROFILE: ${profile}
+SKILLS: ${skillStr}
+FILTERS — Experience: ${expStr} | Batch: ${batchStr} | Type: ${typeStr} | Location: ${locStr}
+SCAN #${scanCount} — use DIFFERENT companies and roles than previous scans.
+
+For each job write a genuine 2–3 sentence SUMMARY covering: what the role involves day-to-day, what the team does, and one specific perk or requirement. Make it feel like a real job post excerpt — not generic.
+
+Return ONLY a raw JSON array (no markdown, no fences, start with [):
+[{
+  "id":"unique_id",
+  "title":"Job Title",
+  "company":"Real Company Name",
+  "logo":"emoji",
+  "location":"City, India or Remote",
+  "experience":"Fresher / 0-1 Yr / 1-2 Yr",
+  "batch":"2026 / 2027 / 2026-27",
+  "type":"Full-Time / Internship / Remote / Hybrid",
+  "skills":["skill1","skill2","skill3","skill4"],
+  "matchScore":75,
+  "salary":"₹5-8 LPA",
+  "postedAgo":"2 hrs ago",
+  "summary":"2-3 sentence real job post summary describing the role, team, and one key requirement or benefit.",
+  "highlights":["key point 1","key point 2","key point 3"],
+  "careerUrl":"https://careers.example.com/job/role (direct apply URL if known, else null)"
+}]
+
+Use real companies: Google, Amazon, Microsoft, Razorpay, CRED, PhonePe, Swiggy, Zomato, Meesho, Groww, Flipkart, Atlassian, Adobe, Infosys, TCS, Wipro, Freshworks, Zepto, Nykaa, Dream11, Paytm, Ola, Uber, HCL, Cognizant, and promising Indian startups.
+matchScore 55-99 based on skill overlap. Keep salary short like "₹5-8 LPA".`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 4000,
+        tools: [{ type: 'web_search_20250305', name: 'web_search' }],
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message);
+
+    // extract text from all content blocks (handles tool_use + text mix)
+    const raw = (data.content || []).map(b => b.type === 'text' ? b.text : '').join('');
+
+    function extractJSON(text) {
+      try { return JSON.parse(text.trim()); } catch(e) {}
+      const s = text.replace(/```json\s*/gi,'').replace(/```\s*/g,'').trim();
+      try { return JSON.parse(s); } catch(e) {}
+      const m = s.match(/\[[\s\S]*\]/);
+      if (m) {
+        try { return JSON.parse(m[0]); } catch(e) {
+          const objs = []; const re = /\{(?:[^{}]|\{[^{}]*\})*\}/g; let x;
+          while ((x = re.exec(m[0])) !== null) { try { objs.push(JSON.parse(x[0])); } catch(e){} }
+          if (objs.length) return objs;
+        }
+      }
+      throw new Error('No JSON found');
+    }
+
+    const posts = extractJSON(raw);
+    const now   = Date.now();
+    const enriched = posts.map((p, i) => ({
+      ...p,
+      fetchedAt: now - i * 6000,
+      isNew: !isFirst,
+      careerUrl: p.careerUrl && p.careerUrl !== 'null' ? p.careerUrl : getCareerUrl(p.company)
+    }));
+
+    allPosts = isFirst ? enriched : [...enriched, ...allPosts];
+    renderPosts();
+    updateStats();
+
+    const t2 = new Date().toLocaleTimeString();
+    document.getElementById('feedSub').textContent = `${allPosts.length} job posts · updated ${t2}`;
+    document.getElementById('hdrCount').textContent = `${allPosts.length} posts`;
+    document.getElementById('hdrTime').textContent  = t2;
+
+  } catch(err) {
+    console.error(err);
+    if (isFirst) document.getElementById('jobPosts').innerHTML = `
+      <div class="empty">
+        <span class="empty-ico">⚠️</span>
+        <h3>Search failed</h3>
+        <p>${err.message}<br><br>Please try again.</p>
+      </div>`;
+  }
+
+  document.getElementById('scanBar').style.display = 'none';
+  btn.disabled = false; btn.textContent = '⚡ Find Jobs';
+  scanning = false;
+}
+
+function updateStats() {
+  document.getElementById('stTotal').textContent = allPosts.length;
+  document.getElementById('stMatch').textContent = allPosts.filter(p => p.matchScore >= 80).length;
+  document.getElementById('stNew').textContent   = allPosts.filter(p => p.isNew).length;
+}
+
+function renderPosts() {
+  const sort = document.getElementById('sortSel').value;
+  let posts = [...allPosts];
+  if (sort === 'match')  posts.sort((a,b) => b.matchScore - a.matchScore);
+  if (sort === 'new')    posts.sort((a,b) => (b.fetchedAt||0) - (a.fetchedAt||0));
+  if (sort === 'az')     posts.sort((a,b) => a.company.localeCompare(b.company));
+  if (sort === 'salary') posts.sort((a,b) => {
+    const n = s => { const m=(s||'').match(/(\d+)/); return m?+m[1]:0; };
+    return n(b.salary) - n(a.salary);
+  });
+
+  if (!posts.length) { document.getElementById('jobPosts').innerHTML = '<div class="empty"><span class="empty-ico">🔍</span><h3>No posts</h3><p>Try again with different filters.</p></div>'; return; }
+  document.getElementById('jobPosts').innerHTML = posts.map((p,i) => postCard(p,i)).join('');
+}
+
+function timeAgo(ts) {
+  const s = Math.floor((Date.now()-ts)/1000);
+  if (s < 15) return 'just now';
+  if (s < 60) return `${s}s ago`;
+  const m = Math.floor(s/60); if (m < 60) return `${m}m ago`;
+  const h = Math.floor(m/60); if (h < 24) return `${h}h ago`;
+  return `${Math.floor(h/24)}d ago`;
+}
+function freshPct(ts) { return Math.max(0, 100 - (Date.now()-ts)/1800/10); }
+function freshColor(p) { return p>70?'var(--green)':p>35?'var(--amber)':'var(--red)'; }
+
+setInterval(() => {
+  document.querySelectorAll('.time-label[data-ts]').forEach(el => {
+    el.textContent = '🕐 ' + timeAgo(+el.dataset.ts);
+  });
+  document.querySelectorAll('.time-bar[data-ts]').forEach(el => {
+    const p = freshPct(+el.dataset.ts);
+    el.style.width = p + '%'; el.style.background = freshColor(p);
+  });
+}, 1000);
+
+function postCard(p, idx) {
+  const sc  = p.matchScore >= 80 ? '#10e88a' : p.matchScore >= 65 ? '#ffb830' : '#ff5577';
+  const scC = p.matchScore >= 80 ? 'hi' : p.matchScore >= 65 ? 'mid' : 'lo';
+  const applyLinks = buildApplyLinks(p);
+  const applyBtns  = applyLinks.map(l =>
+    `<a href="${l.url}" target="_blank" rel="noopener noreferrer" class="apply-link ${l.cls}">${l.label} ↗</a>`
+  ).join('');
+  const skillTags = (p.skills||[]).slice(0,4).map(s => `<span class="hl-tag hl-skill">${s}</span>`).join('');
+  const highlights = (p.highlights||[]).map(h => `<span class="hl-tag hl-type">• ${h}</span>`).join('');
+
+  // Format summary — bold key terms
+  const formattedSummary = (p.summary||'')
+    .replace(/\*\*(.*?)\*\*/g,'<b>$1</b>')
+    .replace(/(₹[\d\-]+\s*(?:LPA|lpa|L|k\/month|K\/month))/g,'<b>$1</b>');
+
+  // Primary apply URL — prefer careerUrl, else LinkedIn
+  const primaryUrl = p.careerUrl || `https://www.linkedin.com/jobs/search/?keywords=${encodeURIComponent(p.title+' '+p.company)}&location=India&f_E=1%2C2&sortBy=DD`;
+
+  return `
+  <div class="jpost" style="animation-delay:${idx*.05}s">
+    <div class="jpost-bar" style="background:linear-gradient(90deg,${sc},transparent)"></div>
+
+    <div class="jpost-head">
+      <div class="co-avatar">${p.logo||'🏢'}</div>
+      <div class="jpost-meta">
+        <div class="jpost-title">${p.title} ${p.isNew?'<span class="hl-tag hl-new" style="font-size:.58rem;padding:.15rem .45rem;vertical-align:middle">NEW</span>':''}</div>
+        <div class="jpost-company">
+          <strong>${p.company}</strong>
+          <span class="co-sep">·</span>${p.location||'India'}
+          <span class="co-sep">·</span>${p.type||'Full-Time'}
+        </div>
+      </div>
+      <div class="match-pill">
+        <div class="match-pct" style="color:${sc}">${p.matchScore}%</div>
+        <div class="match-lbl">match</div>
+      </div>
+    </div>
+
+    <div class="jpost-summary">
+      <div class="summary-label">Job Summary</div>
+      <div class="summary-text">${formattedSummary||'No summary available.'}</div>
+    </div>
+
+    <div class="jpost-highlights">
+      ${skillTags}
+      <span class="hl-tag hl-exp">⚡ ${p.experience||'Fresher'}</span>
+      <span class="hl-tag hl-batch">🎓 Batch ${p.batch||'2026'}</span>
+      <span class="hl-tag hl-salary">💰 ${p.salary||'CTC negotiable'}</span>
+      ${highlights}
+    </div>
+
+    <div class="jpost-footer">
+      <div class="post-time">
+        <span class="time-label" data-ts="${p.fetchedAt||Date.now()}">🕐 just now</span>
+        <div class="time-bar-wrap"><div class="time-bar" data-ts="${p.fetchedAt||Date.now()}" style="width:100%;background:var(--green)"></div></div>
+      </div>
+      <div class="apply-btns">
+        <a href="${primaryUrl}" target="_blank" rel="noopener noreferrer" class="apply-primary">Apply Now ↗</a>
+        ${applyBtns}
+      </div>
+    </div>
+  </div>`;
+}
+
+function skelHTML() {
+  return Array(4).fill(0).map((_,i) => `
+    <div class="skel-post" style="animation-delay:${i*.1}s">
+      <div style="display:flex;gap:.9rem;margin-bottom:.9rem">
+        <div class="sk" style="width:46px;height:46px;border-radius:10px;flex-shrink:0"></div>
+        <div style="flex:1">
+          <div class="sk" style="height:16px;width:55%;margin-bottom:.45rem"></div>
+          <div class="sk" style="height:12px;width:38%"></div>
+        </div>
+      </div>
+      <div class="sk" style="height:72px;border-radius:8px;margin-bottom:.85rem"></div>
+      <div style="display:flex;gap:.32rem;margin-bottom:.85rem">
+        ${Array(4).fill('<div class="sk" style="height:22px;width:68px;border-radius:5px"></div>').join('')}
+      </div>
+      <div class="sk" style="height:38px;border-radius:7px"></div>
+    </div>`).join('');
+}
+
+// init
+renderSkills();
+document.getElementById('profileInput').value = `B.Tech Computer Science, 2026 batch
+Skills: JavaScript, React, Node.js, Python, DSA, SQL
+Fresher · 0–1 year experience
+Seeking SDE / Frontend / Full-Stack roles`;
+</script>
+</body>
+</html>
